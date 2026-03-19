@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Métricas Jurídicas · Ambev</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:    #1c2018;
+  --bg2:   #242820;
+  --bg3:   #2d3229;
+  --bg4:   #353b30;
+  --line:  rgba(255,255,255,0.07);
+  --line2: rgba(255,255,255,0.12);
+  --text:  #e8e6e0;
+  --text2: #a8a89a;
+  --text3: #686860;
+  --moss:  #7a9a5c;
+  --moss2: #5a7a40;
+  --gold:  #c8a96e;
+  --clay:  #b87050;
+  --sage:  #9ab88a;
+  --sand:  #d4c4a0;
+  --radius: 12px;
+}
+
+html { background-color: #1c2018 !important; }
+body { background-color: #1c2018 !important; color: #e8e6e0 !important; }
+
+html, body {
+  font-family: 'DM Sans', sans-serif !important;
+  background: #1c2018 !important;
+  color: #e8e6e0 !important;
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.shell { max-width: 1200px; margin: 0 auto; padding: 28px 20px 60px; }
+
+.db-header {
+  background: var(--bg3);
+  border: 1px solid var(--line2);
+  border-radius: var(--radius) var(--radius) 0 0;
+  padding: 26px 32px 22px;
+  display: flex; align-items: flex-end; justify-content: space-between;
+  flex-wrap: wrap; gap: 16px;
+}
+
+.db-title h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 26px; font-weight: 400;
+  color: var(--sand); letter-spacing: -0.2px;
+}
+
+.db-title p {
+  font-size: 11px; color: var(--text3);
+  margin-top: 5px; letter-spacing: 0.09em; text-transform: uppercase;
+}
+
+.nav { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.nav-btn {
+  padding: 7px 17px; font-size: 12px;
+  font-family: 'DM Sans', sans-serif; cursor: pointer;
+  border-radius: 20px; border: 1px solid var(--line2);
+  background: transparent; color: var(--text3);
+  letter-spacing: 0.04em; transition: all 0.18s;
+}
+.nav-btn:hover { background: var(--bg4); color: var(--text); }
+.nav-btn.active { background: var(--moss); border-color: var(--moss); color: #fff; font-weight: 500; }
+
+.kpi-strip {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 1px; background: var(--line);
+  border-left: 1px solid var(--line2); border-right: 1px solid var(--line2);
+}
+
+.kpi { background: var(--bg2); padding: 20px 24px; }
+.kpi-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+.kpi-val   { font-size: 34px; font-weight: 300; color: var(--text); line-height: 1; }
+.kpi-sub   { font-size: 12px; color: var(--text3); margin-top: 6px; display: flex; align-items: center; gap: 6px; }
+
+.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; }
+.b-moss { background: rgba(122,154,92,0.18); color: var(--sage); }
+.b-gold { background: rgba(200,169,110,0.15); color: var(--gold); }
+.b-sand { background: rgba(212,196,160,0.12); color: var(--sand); }
+
+.db-body {
+  background: var(--bg2);
+  border: 1px solid var(--line2); border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+  padding: 26px 30px 32px;
+}
+
+.section { display: none; }
+.section.active { display: block; animation: fadeUp 0.22s ease; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+
+.row-2  { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-bottom: 16px; }
+.row-2b { display: grid; grid-template-columns: 1fr 1fr;   gap: 16px; margin-bottom: 16px; }
+.row-1  { margin-bottom: 16px; }
+
+.card {
+  background: var(--bg3); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 18px 20px;
+}
+
+.card-title {
+  font-size: 11px; color: var(--text3);
+  text-transform: uppercase; letter-spacing: 0.08em;
+  margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between;
+}
+.card-title small { font-size: 10px; color: var(--text3); }
+
+.chart-wrap { position: relative; width: 100%; }
+
+.bar-h { margin-bottom: 11px; }
+.bar-h-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+.bar-h-name { color: var(--text2); }
+.bar-h-num  { color: var(--text); font-weight: 500; }
+.bar-h-track { height: 6px; background: var(--bg4); border-radius: 3px; overflow: hidden; }
+.bar-h-fill  { height: 100%; border-radius: 3px; transition: width 0.7s cubic-bezier(.4,0,.2,1); }
+
+.legend { display: flex; gap: 16px; margin-bottom: 12px; font-size: 11px; color: var(--text3); flex-wrap: wrap; }
+.legend span { display: flex; align-items: center; gap: 5px; }
+.leg-sq { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+.neg-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px 5px 8px; border-radius: 20px; cursor: pointer;
+  border: 1px solid var(--line2); font-size: 12px; color: var(--text2);
+  background: var(--bg3); transition: all 0.15s; user-select: none;
+}
+.pill:hover { border-color: var(--moss); color: var(--text); }
+.pill.active { background: var(--moss2); border-color: var(--moss); color: #fff; }
+.pill-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+.detail-panel {
+  background: var(--bg4); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 18px 20px;
+  margin-bottom: 16px; animation: fadeUp 0.2s ease;
+}
+.detail-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.detail-dot  { width: 14px; height: 14px; border-radius: 50%; }
+.detail-name { font-size: 17px; font-weight: 500; color: var(--text); }
+
+.det-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-bottom: 14px; }
+.det-stat { background: var(--bg3); border: 1px solid var(--line); border-radius: 8px; padding: 11px 14px; }
+.det-stat-l { font-size: 11px; color: var(--text3); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+.det-stat-v { font-size: 22px; font-weight: 300; color: var(--text); }
+
+.det-tipos-title { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 10px; }
+.tipo-mini { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.tipo-mini-name  { font-size: 12px; color: var(--text2); width: 160px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tipo-mini-track { flex: 1; height: 5px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+.tipo-mini-fill  { height: 100%; border-radius: 3px; }
+.tipo-mini-num   { font-size: 12px; color: var(--text3); width: 36px; text-align: right; flex-shrink: 0; }
+
+.tipo-comp-row  { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.tipo-comp-name { font-size: 12px; color: var(--text2); width: 160px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tipo-comp-bars { flex: 1; }
+.tipo-bar-a { height: 5px; border-radius: 3px; margin-bottom: 2px; }
+.tipo-bar-b { height: 4px; border-radius: 3px; opacity: 0.4; }
+.tipo-comp-num  { font-size: 11px; color: var(--text3); width: 52px; text-align: right; flex-shrink: 0; }
+
+.honor-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 0; border-bottom: 1px solid var(--line);
+}
+.honor-row:last-of-type { border-bottom: none; }
+.honor-dot  { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.honor-name { font-size: 13px; color: var(--text); flex: 1; }
+.honor-dem  { font-size: 11px; color: var(--text3); width: 58px; text-align: right; flex-shrink: 0; }
+.honor-input {
+  width: 130px; padding: 7px 10px; font-size: 13px;
+  font-family: 'DM Sans', sans-serif;
+  border: 1px solid var(--line2); border-radius: 8px;
+  background: var(--bg4); color: var(--text); text-align: right;
+  transition: border-color 0.15s, background 0.15s; flex-shrink: 0;
+}
+.honor-input:focus { outline: none; border-color: var(--moss); background: var(--bg); }
+.honor-input::placeholder { color: var(--text3); }
+
+.calc-btn {
+  margin-top: 18px; padding: 10px 26px;
+  background: var(--moss); color: #fff; border: none; border-radius: 8px;
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: background 0.15s;
+}
+.calc-btn:hover { background: var(--moss2); }
+
+.equiv-note { font-size: 11px; color: var(--text3); margin-bottom: 14px; line-height: 1.7; }
+.equiv-item { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.equiv-item:last-child { border-bottom: none; }
+.equiv-top  { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.equiv-name { font-size: 14px; font-weight: 500; color: var(--text); }
+.equiv-tag  { padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 500; }
+.equiv-bars { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 6px 0; gap: 2px; }
+.equiv-bar-a { border-radius: 4px 0 0 4px; }
+.equiv-bar-b { border-radius: 0 4px 4px 0; opacity: 0.28; }
+.equiv-meta  { display: grid; grid-template-columns: repeat(3,1fr); font-size: 11px; color: var(--text3); gap: 6px; }
+.equiv-meta strong { color: var(--text2); font-weight: 500; }
+
+.db-footer { margin-top: 14px; text-align: center; font-size: 11px; color: var(--text3); letter-spacing: 0.05em; }
+
+@media (max-width: 820px) {
+  .row-2, .row-2b { grid-template-columns: 1fr; }
+  .kpi-strip { grid-template-columns: 1fr 1fr; }
+  .db-header { flex-direction: column; align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="db-header">
+    <div class="db-title">
+      <h1>Métricas Jurídicas · Ambev</h1>
+      <p>Painel interno de gestão · 2025 – 2026</p>
+    </div>
+    <nav class="nav">
+      <button class="nav-btn active" onclick="goTo('overview',this)">Visão geral</button>
+      <button class="nav-btn" onclick="goTo('negocios',this)">Por negócio</button>
+      <button class="nav-btn" onclick="goTo('tipos',this)">Tipos</button>
+      <button class="nav-btn" onclick="goTo('honorarios',this)">Honorários</button>
+    </nav>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi">
+      <div class="kpi-label">Demandas 2025</div>
+      <div class="kpi-val">1.291</div>
+      <div class="kpi-sub"><span class="badge b-sand">8 negócios</span></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">2026 YTD (Jan–Fev)</div>
+      <div class="kpi-val">87</div>
+      <div class="kpi-sub"><span class="badge b-moss">4 ativos</span></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Média mensal 2025</div>
+      <div class="kpi-val">108</div>
+      <div class="kpi-sub">demandas / mês</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Tipo mais frequente</div>
+      <div class="kpi-val" style="font-size:18px;font-weight:400;padding-top:6px">Notificações</div>
+      <div class="kpi-sub">565 em 2025 · 43,8%</div>
+    </div>
+  </div>
+
+  <div class="db-body">
+
+    <div id="sec-overview" class="section active">
+      <div class="row-2">
+        <div class="card">
+          <div class="card-title">Volume por negócio <small>2025 vs 2026 YTD</small></div>
+          <div class="legend">
+            <span><span class="leg-sq" style="background:#7a9a5c"></span>2025</span>
+            <span><span class="leg-sq" style="background:#c8a96e"></span>2026 YTD</span>
+          </div>
+          <div class="chart-wrap" style="height:240px"><canvas id="c-vol"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Evolução mensal <small>2025</small></div>
+          <div class="chart-wrap" style="height:265px"><canvas id="c-mensal"></canvas></div>
+        </div>
+      </div>
+      <div class="row-2b">
+        <div class="card">
+          <div class="card-title">Ranking por volume · 2025</div>
+          <div id="rank-bars"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Tipos de demanda · 2025</div>
+          <div class="chart-wrap" style="height:230px"><canvas id="c-donut"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="sec-negocios" class="section">
+      <p style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:12px">Selecione um negócio</p>
+      <div class="neg-pills" id="neg-pills"></div>
+      <div id="det-panel" style="display:none"></div>
+      <div class="card">
+        <div class="card-title">Evolução mensal por negócio <small>2025 · top 5</small></div>
+        <div class="chart-wrap" style="height:260px"><canvas id="c-neg-mensal"></canvas></div>
+      </div>
+    </div>
+
+    <div id="sec-tipos" class="section">
+      <div class="row-2b">
+        <div class="card">
+          <div class="card-title">Distribuição por tipo · 2025</div>
+          <div class="chart-wrap" style="height:290px"><canvas id="c-t25"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Distribuição por tipo · 2026 YTD</div>
+          <div class="chart-wrap" style="height:290px"><canvas id="c-t26"></canvas></div>
+        </div>
+      </div>
+      <div class="card row-1">
+        <div class="card-title">Comparativo por tipo <small>escuro = 2025 · claro = 2026 YTD</small></div>
+        <div id="tipos-comp"></div>
+      </div>
+    </div>
+
+    <div id="sec-honorarios" class="section">
+      <div class="row-2b">
+        <div class="card">
+          <div class="card-title">Honorário mensal por negócio (R$)</div>
+          <div id="honor-inputs"></div>
+          <button class="calc-btn" onclick="calcEquiv()">Calcular equivalência</button>
+        </div>
+        <div class="card">
+          <div class="card-title">Equivalência esforço × honorário</div>
+          <div id="equiv-out">
+            <p style="font-size:13px;color:var(--text3);padding:16px 0;line-height:1.8">Preencha os honorários ao lado e clique em <strong style="color:var(--sage)">Calcular equivalência</strong> para ver o equilíbrio entre o que cada negócio demanda e o que paga.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <div class="db-footer">uso interno · escritório · não compartilhar</div>
+</div>
+
+<script>
+const D = {
+  negocios: ['Pit Stop','CBE','QCB','Central das Bebidas','Exclusividade','Bar do Urso','Patagonia','Zé Express'],
+  v25:  [511,513,103,91,48,25,0,2],
+  v26:  [0,62,17,0,0,5,3,0],
+  cores: ['#7a9a5c','#c8a96e','#9ab88a','#b87050','#d4c4a0','#6a8a4e','#888870','#a89060'],
+  meses: ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'],
+  mensal25: [160,90,116,80,64,88,80,123,183,77,54,176],
+  tipos25: {'Notificações':565,'Aditivos':259,'Distratos':153,'Análise Docs.':111,'Consulta/Parecer':76,'Contratos':47,'Calls e Reuniões':30,'Alt. Pós-Conclusão':26,'Atualiz. Sistema':11,'Pré-Contrato':6,'Declaração':5,'TAC':2},
+  tipos26: {'Notificações':15,'Aditivos':1,'Distratos':4,'Análise Docs.':14,'Consulta/Parecer':29,'Contratos':5,'Calls e Reuniões':5,'Alt. Pós-Conclusão':8,'Atualiz. Sistema':1,'Pré-Contrato':2,'Declaração':2,'TAC':1},
+  mensalNeg: {
+    'Pit Stop':            [111,50,41,32,22,52,36,56,67,18,21,5],
+    'CBE':                 [19,23,44,33,18,26,33,58,53,38,24,144],
+    'QCB':                 [4,1,0,0,6,3,6,4,49,9,8,13],
+    'Central das Bebidas': [24,15,18,15,3,3,3,0,4,6,0,0],
+    'Exclusividade':       [2,1,9,0,12,3,1,2,8,3,0,7],
+    'Bar do Urso':         [0,0,4,0,3,1,1,3,2,3,1,7]
+  },
+  tiposNeg: {
+    'Pit Stop':            {'Notificações':455,'Distratos':51,'Aditivos':3,'Análise Docs.':2},
+    'CBE':                 {'Aditivos':171,'Análise Docs.':99,'Notificações':78,'Consulta/Parecer':55,'Distratos':24,'Contratos':33,'Calls e Reuniões':23,'Alt. Pós-Conclusão':13},
+    'QCB':                 {'Aditivos':51,'Notificações':14,'Consulta/Parecer':9,'Análise Docs.':9,'Distratos':5,'Contratos':2},
+    'Central das Bebidas': {'Distratos':68,'Alt. Pós-Conclusão':10,'Notificações':7,'Aditivos':5},
+    'Exclusividade':       {'Aditivos':29,'Contratos':12,'Distratos':4,'Alt. Pós-Conclusão':2},
+    'Bar do Urso':         {'Consulta/Parecer':11,'Notificações':10,'Calls e Reuniões':2,'Análise Docs.':1,'Distratos':1},
+    'Patagonia':{}, 'Zé Express':{'Notificações':2}
+  }
+};
+
+const honorarios = {};
+D.negocios.forEach(n => honorarios[n] = 0);
+const GRID = { color:'rgba(255,255,255,0.05)' };
+const TICK = { font:{size:11}, color:'#686860' };
+
+function goTo(id, btn) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='tipos'      && !window._tB){buildTipos();     window._tB=true;}
+  if(id==='honorarios' && !window._hB){buildHonorarios();window._hB=true;}
+  if(id==='negocios'   && !window._nB){buildNegocios();  window._nB=true;}
+}
+
+function buildVolume() {
+  const at=D.negocios.filter((_,i)=>D.v25[i]>0||D.v26[i]>0);
+  new Chart(document.getElementById('c-vol'),{
+    type:'bar',
+    data:{labels:at,datasets:[
+      {label:'2025',    data:at.map(n=>D.v25[D.negocios.indexOf(n)]),backgroundColor:'#7a9a5c',borderRadius:4,barPercentage:0.55},
+      {label:'2026 YTD',data:at.map(n=>D.v26[D.negocios.indexOf(n)]),backgroundColor:'#c8a96e',borderRadius:4,barPercentage:0.55}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:TICK,grid:{display:false}},y:{ticks:TICK,grid:GRID}}}
+  });
+}
+
+function buildMensal() {
+  new Chart(document.getElementById('c-mensal'),{
+    type:'line',
+    data:{labels:D.meses,datasets:[{data:D.mensal25,borderColor:'#9ab88a',backgroundColor:'rgba(154,184,138,0.1)',borderWidth:2.5,pointBackgroundColor:'#9ab88a',pointRadius:3,tension:0.4,fill:true}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:TICK,grid:{display:false}},y:{ticks:TICK,grid:GRID}}}
+  });
+}
+
+function buildRank() {
+  const p=D.negocios.map((n,i)=>({n,v:D.v25[i],c:D.cores[i]})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  const mx=p[0].v;
+  document.getElementById('rank-bars').innerHTML=p.map(x=>`
+    <div class="bar-h">
+      <div class="bar-h-top"><span class="bar-h-name">${x.n}</span><span class="bar-h-num">${x.v}</span></div>
+      <div class="bar-h-track"><div class="bar-h-fill" style="width:${Math.round(x.v/mx*100)}%;background:${x.c}"></div></div>
+    </div>`).join('');
+}
+
+function buildDonut() {
+  const s=Object.entries(D.tipos25).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  new Chart(document.getElementById('c-donut'),{
+    type:'doughnut',
+    data:{labels:s.map(x=>x[0]),datasets:[{data:s.map(x=>x[1]),backgroundColor:['#7a9a5c','#c8a96e','#9ab88a','#b87050','#d4c4a0','#6a8a4e','#a89060','#888870'],borderWidth:2,borderColor:'#242820'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+      plugins:{legend:{position:'right',labels:{font:{size:11},color:'#a8a89a',boxWidth:10,boxHeight:10,padding:8}}}}
+  });
+}
+
+function buildNegocios() {
+  const at=D.negocios.filter((_,i)=>D.v25[i]>0);
+  document.getElementById('neg-pills').innerHTML=at.map(n=>{
+    const i=D.negocios.indexOf(n);
+    return `<div class="pill" onclick="selectNeg('${n}',${i},this)"><span class="pill-dot" style="background:${D.cores[i]}"></span>${n}</div>`;
+  }).join('');
+  new Chart(document.getElementById('c-neg-mensal'),{
+    type:'line',
+    data:{labels:D.meses,datasets:at.slice(0,5).map(n=>({
+      label:n,data:D.mensalNeg[n]||Array(12).fill(0),
+      borderColor:D.cores[D.negocios.indexOf(n)],borderWidth:2,pointRadius:2.5,tension:0.4,fill:false
+    }))},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{font:{size:11},color:'#a8a89a',boxWidth:10,boxHeight:10,padding:10}}},
+      scales:{x:{ticks:TICK,grid:{display:false}},y:{ticks:TICK,grid:GRID}}}
+  });
+}
+
+function selectNeg(name, idx, el) {
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  const v25=D.v25[idx],v26=D.v26[idx];
+  const tipos=D.tiposNeg[name]||{};
+  const top=Object.entries(tipos).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  const mx=top[0]?top[0][1]:1;
+  const panel=document.getElementById('det-panel');
+  panel.style.display='block';
+  panel.innerHTML=`<div class="detail-panel">
+    <div class="detail-head">
+      <span class="detail-dot" style="background:${D.cores[idx]}"></span>
+      <span class="detail-name">${name}</span>
+    </div>
+    <div class="det-stats">
+      <div class="det-stat"><div class="det-stat-l">Demandas 2025</div><div class="det-stat-v">${v25}</div></div>
+      <div class="det-stat"><div class="det-stat-l">Participação</div><div class="det-stat-v">${Math.round(v25/1291*100)}%</div></div>
+      <div class="det-stat"><div class="det-stat-l">2026 YTD</div><div class="det-stat-v">${v26}</div></div>
+    </div>
+    ${top.length?`<div class="det-tipos-title">Tipos principais · 2025</div>
+    ${top.map(([t,v])=>`<div class="tipo-mini">
+      <div class="tipo-mini-name">${t}</div>
+      <div class="tipo-mini-track"><div class="tipo-mini-fill" style="width:${Math.round(v/mx*100)}%;background:${D.cores[idx]}"></div></div>
+      <div class="tipo-mini-num">${v}</div>
+    </div>`).join('')}`:''}
+  </div>`;
+}
+
+function buildTipos() {
+  const sorted=Object.entries(D.tipos25).sort((a,b)=>b[1]-a[1]);
+  const labels=sorted.map(x=>x[0]);
+  const v25=sorted.map(x=>x[1]);
+  const v26=labels.map(l=>D.tipos26[l]||0);
+  const cores=['#7a9a5c','#c8a96e','#9ab88a','#b87050','#d4c4a0','#6a8a4e','#a89060','#888870','#5a7a40','#987850','#c4b490','#708060'];
+  const bOpts=data=>({
+    type:'bar',data:{labels,datasets:[{data,backgroundColor:cores,borderRadius:3}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:TICK,grid:GRID},y:{ticks:{...TICK,font:{size:11}},grid:{display:false}}}}
+  });
+  new Chart(document.getElementById('c-t25'),bOpts(v25));
+  new Chart(document.getElementById('c-t26'),bOpts(v26));
+  const mx=Math.max(...v25);
+  document.getElementById('tipos-comp').innerHTML=sorted.map(([t,v],i)=>{
+    const v2=D.tipos26[t]||0;
+    return `<div class="tipo-comp-row">
+      <div class="tipo-comp-name" title="${t}">${t}</div>
+      <div class="tipo-comp-bars">
+        <div class="tipo-bar-a" style="width:${Math.round(v/mx*100)}%;background:${cores[i]}"></div>
+        <div class="tipo-bar-b" style="width:${Math.round(v2/mx*100)}%;background:${cores[i]}"></div>
+      </div>
+      <div class="tipo-comp-num">${v} / ${v2}</div>
+    </div>`;
+  }).join('');
+}
+
+function buildHonorarios() {
+  const at=D.negocios.filter((_,i)=>D.v25[i]>0);
+  document.getElementById('honor-inputs').innerHTML=at.map(n=>{
+    const i=D.negocios.indexOf(n);
+    return `<div class="honor-row">
+      <span class="honor-dot" style="background:${D.cores[i]}"></span>
+      <span class="honor-name">${n}</span>
+      <span class="honor-dem">${D.v25[i]} dem.</span>
+      <input type="number" class="honor-input" id="hi-${n.replace(/\s/g,'_')}" value="${honorarios[n]||''}" min="0" step="500" placeholder="R$ 0">
+    </div>`;
+  }).join('');
+}
+
+function calcEquiv() {
+  const at=D.negocios.filter((_,i)=>D.v25[i]>0);
+  at.forEach(n=>{const el=document.getElementById('hi-'+n.replace(/\s/g,'_'));honorarios[n]=parseFloat(el?.value)||0;});
+  const comH=at.filter(n=>honorarios[n]>0);
+  if(!comH.length){document.getElementById('equiv-out').innerHTML='<p style="font-size:13px;color:var(--clay);padding:12px 0">Insira pelo menos um valor.</p>';return;}
+  const totalH=comH.reduce((a,n)=>a+honorarios[n],0);
+  const totalV=comH.reduce((a,n)=>a+D.v25[D.negocios.indexOf(n)],0);
+  const rows=comH.map(n=>{
+    const idx=D.negocios.indexOf(n);
+    const v=D.v25[idx],h=honorarios[n];
+    const pd=v/totalV*100,ph=h/totalH*100,ratio=pd/ph;
+    const cpd=Math.round(h/(v/12));
+    const tag=ratio>1.3
+      ?`<span class="equiv-tag" style="background:rgba(184,112,80,0.18);color:#d4a080">Sobrecarregado</span>`
+      :ratio<0.7
+      ?`<span class="equiv-tag" style="background:rgba(200,169,110,0.15);color:var(--gold)">Subutilizado</span>`
+      :`<span class="equiv-tag" style="background:rgba(122,154,92,0.18);color:var(--sage)">Equilibrado</span>`;
+    return `<div class="equiv-item">
+      <div class="equiv-top"><span class="equiv-name">${n}</span>${tag}</div>
+      <div class="equiv-bars">
+        <div class="equiv-bar-a" style="width:${pd.toFixed(1)}%;background:${D.cores[idx]}"></div>
+        <div class="equiv-bar-b" style="width:${ph.toFixed(1)}%;background:${D.cores[idx]}"></div>
+      </div>
+      <div class="equiv-meta">
+        <span><strong>${pd.toFixed(1)}%</strong> das demandas</span>
+        <span><strong>${ph.toFixed(1)}%</strong> dos honorários</span>
+        <span>R$ <strong>${cpd.toLocaleString('pt-BR')}</strong>/dem.</span>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('equiv-out').innerHTML=`<p class="equiv-note">Índice acima de 1,3× → negócio consome mais do que paga proporcionalmente. Abaixo de 0,7× → paga mais do que demanda.</p>${rows}`;
+}
+
+buildVolume(); buildMensal(); buildRank(); buildDonut();
+</script>
+</body>
+</html>
